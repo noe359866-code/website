@@ -1,76 +1,132 @@
-[![Jikan](https://i.imgur.com/GysfKrb.png)](#jikan---unofficial-myanimelistnet-php-api)
+# yt-saver
 
-# Jikan - Unofficial MyAnimeList.net PHP API
-[![Netlify Status](https://api.netlify.com/api/v1/badges/4c10e2c0-4860-48f5-9eae-171bce417890/deploy-status)](https://app.netlify.com/sites/hardcore-archimedes-6ebd1f/deploys) [![Discord Server](https://img.shields.io/discord/460491088004907029.svg?style=flat&logo=discord)](http://discord.jikan.moe)
+Extensión de navegador (Chromium, Manifest V3) para **descargar vídeos de
+YouTube**. Nació de este repositorio: el sitio de Jikan que había antes se
+convirtió en la interfaz de la extensión, con los mismos tokens de diseño,
+tipografías y recursos gráficos.
 
-Jikan is an API for [MyAnimeList.net](https://myanimelist.net). You can find more details [here](https://github.com/jikan-me/jikan).
+No hay servidores intermedios: el vídeo se pide directamente a YouTube y se
+guarda en tu equipo.
 
-This repository represents Jikan's website - [Jikan.moe](https://jikan.moe). Please feel free to contribute and help improve it!
-
-
-# Contributing
-This project is built using [SvelteKit](https://kit.svelte.dev/).
-
-Pre-reqs: Node 18+, NPM
-
-1. Git clone & cd into project directory
-2. `npm install`
-3. Start the dev environment 
-
-```bash
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+```
+┌──────────┐   mensajes    ┌────────────────┐   trabajo    ┌──────────────────┐
+│  popup   │ ────────────► │ service worker │ ───────────► │ offscreen (OPFS) │
+│ (UI)     │ ◄──────────── │ estado + dls   │ ◄─────────── │ + iframe sandbox │
+└──────────┘               └────────────────┘              └──────────────────┘
 ```
 
-## General Contributing Guidelines
+## Instalación
 
-When making changes, please fork the project and work on that.
+1. `npm install && npm run build` (genera `dist/` y `yt-saver-extension.zip`).
+2. En Chrome/Edge: `chrome://extensions` → *Modo de desarrollador* →
+   *Cargar descomprimida* → carpeta `dist/`.
+3. La extensión pide permisos de descargas, almacenamiento y offscreen, y solo
+   actúa sobre `www.youtube.com`, `*.googlevideo.com` y `*.ytimg.com`.
 
-### Adding an integration
+Requisitos: Chrome/Edge 116 o superior (usa `chrome.runtime.getContexts`).
+No requiere `webRequest`, ni servidores, ni cuentas.
 
-1. Add a new JSON object entry in https://github.com/jikan-me/website/blob/master/src/data/integrations.js
-2. Ensure that you're adding it to the end of the list
-3. Validate the JSON and create a commit
-4. Create a PR
+## Cómo se usa
 
-#### Important notes
+- Abre un vídeo de YouTube y pulsa el icono de la extensión.
+- Se detecta el vídeo de la pestaña, se consultan las calidades disponibles y
+  se elige la preferida (la inferior más cercana si la pedida no existe).
+- Botón derecho sobre un vídeo o enlace → *Descargar este vídeo con yt-saver*.
+- El popup se puede cerrar: la descarga sigue y el estado vive en el
+  historial (también visible en Opciones).
 
-1. Add the language or framework you've built the project with in **all lowercase** in `language`
-2. `supportsV3`, `supportsV4`; These define which version of the REST API your integration supports. V3 is a backwards notifier for some of existing wrappers.
-3. `url` is the repository link of your integration
+## Cómo funciona
 
+### 1. Formatos (`shared/innertube.js`)
 
-### Adding a showcase item
+Se consulta `youtubei/v1/player` con un cliente **visionOS 1.02** (devuelve
+URLs directas sin *PO token* para casi todo). Si falla, se prueban
+**android 21.26**, **iOS 21.26** y **web**. La calidad se elige por altura y se
+comprueba que las pistas de vídeo y audio tengan URL resoluble.
 
-1. Add a new JSON object entry in https://github.com/jikan-me/website/blob/master/src/data/showcase.js
-2. Ensure that you're adding it to the end of the list
-3. Validate the JSON and create a commit
-4. Create a PR
+### 2. Firma y parámetro `n` (`sandbox/`)
 
-#### Important notes
+El reproductor de YouTube (`base.js`) cifra parte de los enlaces y aplica un
+límite de velocidad con el parámetro `n`. La extensión **ejecuta el
+reproductor completo una sola vez** dentro de un *iframe sandbox* de la
+extensión (la CSP `sandbox` de MV3 permite `eval` ahí, y el contexto no tiene
+acceso a la página ni a la extensión). Antes de cerrar su IIFE se inyecta un
+*hook* que expone las funciones privadas de firma; después se les pasa una URL
+ficticia con la firma y el `n` originales y se leen los valores ya descifrados
+con `get("n")` / `get("sig")`.
 
-1. Ensure that your summary is brief
-2. Host your preview images on IMGUR or GitHub but please optimize the size to ensure they're not more than 300KB
-3. The `imageUrl` has to be a direct link to the image (ending with the extension).
-4. Ensure that the `url` you are providing is accurate and up. This can be the URl to your app's website, install/download or repository page.
+Es el mismo camino que usa YouTube en la pestaña, pero sobre una copia del
+reproductor y sin tocar la página real. El código se cachea en OPFS por
+`pid` y se descarta cuando YouTube publica uno nuevo.
 
-### Modifying the website
+### 3. Descarga y unión (`offscreen/`)
 
-We appreciate all the help in improving the experience of the site. Feel free to create a PR.
+El documento offscreen descarga en trozos de 8 MiB con `Range` (googlevideo
+rechaza peticiones sin límite), escribe directamente en OPFS con
+`FileSystemWritableFileStream` y sigue el progreso. Las calidades altas vienen
+sin audio: se descarga la pista de audio por separado y se unen **sin
+recodificar** con [mediabunny](https://mediabunny.dev) (copia de paquetes,
+`fastStart: 'in-memory'`). El resultado se guarda con `chrome.downloads` desde
+el service worker.
 
-If there's something you can help with on [our roadmap](https://github.com/orgs/jikan-me/projects/5), that'd be very helpful as well.
+## Estructura
 
-
-#### Building
-
-To create a production version of your app:
-
-```bash
-npm run build
+```
+src/
+  extension/
+    build.mjs            compila SCSS + solver, copia recursos, escribe manifest y ZIP
+    shared/
+      protocol.js        mensajes, ajustes, itags, nombres de archivo
+      innertube.js       clientes, formatos, selección, descargas por rangos, mux
+      decipher.js        análisis del player (candidatos, IIFE, firma clásica)
+      tokenizer.js       recorte de bloques con regex/cadenas/comentarios
+      player.js          caché del player en OPFS
+      chalkboard.js      registro de diagnóstico
+    sandbox/
+      solver.html/js     ejecución del player e inyección del hook
+    offscreen/           orquestación de la descarga
+    background/          estado de trabajos + chrome.downloads + menús
+    popup/               interfaz (lanzar descarga, progreso)
+    options/             ajustes, historial, registro
+    vendor/mediabunny.js  bundle ESM (MPL-2.0)
+  lib/                   tokens de diseño, fuentes e iconos
+tools/
+  preview.mjs            servidor local con shim de chrome para revisar la UI
+  test-solver.mjs        prueba del solver con un base.js real (incluido)
+  test-ui.mjs            carga popup y opciones en jsdom y valida el DOM
+  preview-preload.js     shim de chrome.* con datos de ejemplo
 ```
 
-You can preview the production build with `npm run preview`.
+## Desarrollo
 
-Note: You do not have to build a production version to contribute. Comitting to the repository lets Netlify handle that and deployment for you.
+| Comando | Qué hace |
+| --- | --- |
+| `npm run build` | compila a `dist/` y crea el ZIP |
+| `npm run check` | igual, sin ZIP |
+| `npm run dev` | recompila al guardar |
+| `npm run preview` | `node tools/preview.mjs` → popup y opciones en el navegador |
+| `npm test` | solver contra `tools/fixtures/base-2022.js` + interfaz en jsdom |
+| `npm run zip` | empaqueta `dist/` en `yt-saver-extension.zip` |
+
+El *fixture* es el reproductor de 2022 (1,9 MB). Con él la prueba espera
+`n=ye` y `sig=654warGS`, y confirma que se resuelve por la función candidata,
+no por la tabla clásica de operaciones.
+
+## Privacidad
+
+Sin servidores intermedios y sin analíticas. Detalle en [PRIVACY.md](PRIVACY.md).
+
+## Límites conocidos
+
+- Es un proyecto de aprendizaje: respeta los términos de YouTube y descarga
+  solo contenido que puedas guardar.
+- YouTube cambia el reproductor; si deja de resolver, hay que actualizar el
+  *fixture* y los patrones de `decipher.js`.
+- Los vídeos muy largos en 4K pueden ocupar varios GB: la descarga va a disco
+  (OPFS), pero la unión con mediabunny se hace en memoria.
+- Sin soporte para directos en curso ni para contenido con DRM.
+
+## Licencias
+
+- mediabunny: MPL-2.0 (`src/extension/vendor/mediabunny.js`).
+- Inter (OFL) e IBM Plex Mono (OFL): `src/lib/assets/fonts/LICENSE.txt`.

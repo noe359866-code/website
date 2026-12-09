@@ -1,29 +1,22 @@
 {
-	"name": "jikan-website",
-	"version": "0.0.1",
-	"scripts": {
-		"dev": "vite dev",
-		"build": "vite build",
-		"preview": "vite preview"
-	},
-	"devDependencies": {
-		"@fontsource/fira-mono": "^4.5.10",
-		"@neoconfetti/svelte": "^1.0.0",
-		"@svelte-plugins/tooltips": "^0.1.8",
-		"@sveltejs/adapter-auto": "^2.0.0",
-		"@sveltejs/adapter-static": "^2.0.3",
-		"@sveltejs/kit": "^1.20.4",
-		"@sveltejs/vite-plugin-svelte": "^2.4.6",
-		"sass": "^1.69.5",
-		"svelte": "^4.0.5",
-		"svelte-skeleton": "^1.3.1",
-		"svelte-typewriter": "^3.1.8",
-		"vite": "^4.4.2"
-	},
-	"type": "module",
-	"dependencies": {
-		"@tabler/icons-svelte": "^2.40.0",
-		"date-fns": "^3.6.0",
-		"normalize.css": "^8.0.1"
-	}
+  "name": "yt-saver-extension",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Extensión de navegador para descargar vídeos de YouTube (Chromium MV3).",
+  "scripts": {
+    "build": "node src/extension/build.mjs",
+    "check": "node src/extension/build.mjs --check",
+    "dev": "node src/extension/build.mjs --watch",
+    "preview": "node tools/preview.mjs",
+    "test": "node tools/test-solver.mjs && node tools/test-ui.mjs",
+    "zip": "cd dist && zip -r -q -9 ../yt-saver-extension.zip ."
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "jsdom": "^25.0.1",
+    "mediabunny": "^1.66.5",
+    "sass": "^1.69.5"
+  },
+  "license": "MIT"
 }

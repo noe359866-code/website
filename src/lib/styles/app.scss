@@ -1,0 +1,127 @@
+// Estilos base compartidos por el popup y la página de opciones.
+@use './tokens' as *;
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/inter-latin-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/inter-latin-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/ibm-plex-mono-latin-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/ibm-plex-mono-latin-700.woff2') format('woff2');
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-color: var(--background-300) var(--dark-background-100);
+  scrollbar-width: thin;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  @include typeBodyContent();
+  background: var(--background-200);
+  color: var(--typography-100);
+  font-size: var(--type-size-body-content);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  @include typeBodyContent(true);
+  line-height: 1.25;
+}
+
+h1 {
+  @include typeBodyMono(true);
+  font-size: 28px;
+}
+
+h2 {
+  font-size: 22px;
+}
+
+h3 {
+  font-size: var(--type-size-heading-4);
+}
+
+p {
+  margin: 0;
+}
+
+small {
+  font-size: var(--type-size-body-assistive);
+}
+
+code {
+  @include typeBodyMono();
+  font-size: 0.9em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--background-100);
+  border: 1px solid var(--background-300);
+}
+
+a {
+  color: var(--primary-200);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--background-300);
+  border-radius: 8px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary-300);
+  outline-offset: 2px;
+}

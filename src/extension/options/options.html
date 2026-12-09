@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>yt-saver · opciones</title>
+    <link rel="stylesheet" href="../styles/app.css" />
+    <link rel="stylesheet" href="../styles/options.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="hero">
+        <img src="../images/icons/icon-48.png" alt="" width="48" height="48" />
+        <div>
+          <h1>yt-saver</h1>
+          <p class="lead">Descarga vídeos de YouTube desde el navegador, sin servicios externos. El vídeo se pide directamente a YouTube y se guarda en tu equipo.</p>
+        </div>
+      </header>
+
+      <main>
+        <section class="panel" id="section-behaviour">
+          <header class="panel__head">
+            <h2>Comportamiento</h2>
+            <p>Cómo se elige la calidad y qué se hace al abrir un vídeo.</p>
+          </header>
+          <div class="grid">
+            <div class="row">
+              <label for="mode">Al abrir un vídeo</label>
+              <div class="control">
+                <select id="mode">
+                  <option value="ask">Preguntar en el popup</option>
+                  <option value="auto">Descargar al pulsar el icono</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <label for="format">Calidad preferida</label>
+              <div class="control">
+                <select id="format">
+                  <option value="2160">2160p (4K)</option>
+                  <option value="1440">1440p</option>
+                  <option value="1080">1080p</option>
+                  <option value="720">720p</option>
+                  <option value="480">480p</option>
+                  <option value="360">360p</option>
+                  <option value="240">240p</option>
+                  <option value="144">144p</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <label for="container">Contenedor</label>
+              <div class="control">
+                <select id="container">
+                  <option value="auto">Automático (MP4)</option>
+                  <option value="mp4">MP4</option>
+                  <option value="webm">WEBM</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <label for="template">Nombre del archivo</label>
+              <div class="control">
+                <input id="template" type="text" spellcheck="false" placeholder="%(title)s [%(id)s]" />
+              </div>
+              <p class="row__hint">Variables: <code>%(title)s</code>, <code>%(id)s</code>, <code>%(author)s</code>, <code>%(height)s</code>, <code>%(date)s</code>.</p>
+            </div>
+            <div class="row">
+              <label for="folder">Carpeta de descarga</label>
+              <div class="control">
+                <input id="folder" type="text" spellcheck="false" placeholder="YouTube" />
+              </div>
+              <p class="row__hint">Ruta relativa dentro de tu carpeta de Descargas.</p>
+            </div>
+            <div class="row row--switch">
+              <label for="best">Máxima calidad disponible</label>
+              <div class="control">
+                <input id="best" type="checkbox" />
+                <span class="switch-note">Ignora la calidad preferida y usa la mejor pista de vídeo.</span>
+              </div>
+            </div>
+            <div class="row row--switch">
+              <label for="diagnostics">Registro de diagnóstico</label>
+              <div class="control">
+                <input id="diagnostics" type="checkbox" />
+                <span class="switch-note">Guarda capítulo y detalle de cada paso del solver.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="section-about">
+          <header class="panel__head">
+            <h2>Cómo funciona</h2>
+            <p>Tres piezas, todas locales.</p>
+          </header>
+          <ol class="steps">
+            <li>
+              <span class="step__num">1</span>
+              <div>
+                <h3>Formatos</h3>
+                <p>Se consulta la API interna de YouTube con un cliente visionOS y, si falla, con los clientes android, iOS y web. Nunca se envía nada a terceros.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step__num">2</span>
+              <div>
+                <h3>Firma y <code>n</code></h3>
+                <p>El reproductor de YouTube incluye código que cifra los enlaces. Se ejecuta aislado en un <em>iframe sandbox</em> de la extensión y solo se le piden las transformaciones de la URL.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step__num">3</span>
+              <div>
+                <h3>Vídeo + audio</h3>
+                <p>Las calidades altas vienen en dos pistas: se descargan por rangos, se guardan en el almacenamiento del navegador y se unen sin recodificar con mediabunny.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="panel" id="section-log">
+          <header class="panel__head">
+            <h2>Registro</h2>
+            <p>Últimos eventos de los trabajos de este navegador.</p>
+          </header>
+          <div class="log" id="log"></div>
+          <div class="panel__actions">
+            <button class="ghost" id="clear-jobs" type="button">Borrar historial de descargas</button>
+            <button class="ghost" id="clear-cache" type="button">Vaciar archivos temporales</button>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span class="mono">yt-saver 1.0.0</span>
+        <span class="mono" id="save-state">cambios guardados automáticamente</span>
+      </footer>
+    </div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

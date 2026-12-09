@@ -1,7 +1,8 @@
-/node_modules
-/package-lock.json
-/.idea
-/build
-/.svelte-kit
-*.Identifier
-*.mjs
+node_modules/
+dist/
+yt-saver-extension.zip
+.lab/
+build/
+package-lock.json
+.DS_Store
+*.log

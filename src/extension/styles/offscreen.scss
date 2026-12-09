@@ -1,0 +1,14 @@
+// El documento offscreen nunca se muestra, pero necesita un documento válido
+// con JS (y el iframe del sandbox insertado por jobs.js).
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #0f1115;
+  color: #f1f6ff;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+#jobs-root {
+  display: none;
+}
