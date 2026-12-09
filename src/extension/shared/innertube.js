@@ -343,7 +343,7 @@ export async function probeSize(url, headers = {}, signal) {
     headers: { ...headers, Range: 'bytes=0-1048575' },
     signal,
   });
-  if (!response.ok && response.status !== 206 && response.status !== 200) {
+  if (response.status !== 206 && response.status !== 200) {
     throw new Error(`HTTP ${response.status} al sondear el archivo`);
   }
   const contentRange = response.headers.get('content-range');
@@ -352,12 +352,9 @@ export async function probeSize(url, headers = {}, signal) {
     const match = /\/(\d+)\s*$/.exec(contentRange);
     if (match) total = Number(match[1]);
   }
-  if (!total) {
-    const length = Number(response.headers.get('content-length')) || 0;
-    total = length;
-  }
-  // consume el primer trozo para que la conexión se libere
-  await response.arrayBuffer().catch(() => {});
+  if (!total) total = Number(response.headers.get('content-length')) || 0;
+  // Do not buffer the probe: servers ignoring Range may return the whole file.
+  await response.body?.cancel().catch(() => {});
   if (!total) throw new Error('El servidor no indicó el tamaño del archivo');
   return total;
 }
@@ -375,21 +372,39 @@ export async function downloadInChunks(url, { headers = {}, total = 0, onChunk, 
   try {
     while (start < size) {
       const end = Math.min(start + chunkSize, size) - 1;
-      const response = await fetch(url, {
-        headers: { ...headers, Range: `bytes=${start}-${end}` },
-        signal,
-      });
-      if (!response.ok || (response.status !== 206 && response.status !== 200)) {
-        throw new Error(`HTTP ${response.status} al descargar el trozo ${start}-${end}`);
+      let buffer;
+      let lastError;
+      // Network hiccups and transient 5xx/429 errors are common on large files.
+      // Retry the same byte range, but never accept a server that ignored Range.
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        try {
+          const response = await fetch(url, {
+            headers: { ...headers, Range: `bytes=${start}-${end}` },
+            signal,
+          });
+          if (response.status !== 206) {
+            await response.body?.cancel().catch(() => {});
+            throw new Error(`HTTP ${response.status}: el servidor no respetó el rango ${start}-${end}`);
+          }
+          const contentRange = response.headers.get('content-range');
+          const match = contentRange && /^bytes (\d+)-(\d+)\/(\d+|\*)$/i.exec(contentRange);
+          if (match && (Number(match[1]) !== start || Number(match[2]) !== end || (size && match[3] !== '*' && Number(match[3]) !== size))) {
+            await response.body?.cancel().catch(() => {});
+            throw new Error(`Rango inesperado recibido para ${start}-${end}`);
+          }
+          buffer = new Uint8Array(await response.arrayBuffer());
+          const expectedLength = end - start + 1;
+          if (buffer.byteLength !== expectedLength) throw new Error(`Trozo incompleto (${buffer.byteLength}/${expectedLength} bytes)`);
+          if (!size && match && match[3] !== '*') size = Number(match[3]);
+          break;
+        } catch (error) {
+          if (signal?.aborted) throw error;
+          lastError = error;
+          if (attempt === 3) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 300 * (2 ** attempt)));
+        }
       }
-      if (!size) {
-        const contentRange = response.headers.get('content-range');
-        const match = contentRange && /\/(\d+)\s*$/.exec(contentRange);
-        if (match) size = Number(match[1]);
-        else size = Number(response.headers.get('content-length')) || 0;
-        if (!size) throw new Error('Sin tamaño de archivo');
-      }
-      const buffer = new Uint8Array(await response.arrayBuffer());
+      if (!buffer) throw lastError || new Error('No se pudo descargar el trozo');
       await sink.write(buffer);
       received += buffer.byteLength;
       start = end + 1;

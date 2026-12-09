@@ -38,7 +38,14 @@
       </section>
 
       <form class="controls" id="controls">
-        <div class="field">
+        <div class="field field--inline">
+          <label for="output-mode">Descargar como</label>
+          <select id="output-mode" name="output-mode">
+            <option value="video">Vídeo (MP4)</option>
+            <option value="audio">Solo audio (MP3)</option>
+          </select>
+        </div>
+        <div class="field" id="quality-field">
           <label for="quality">Calidad</label>
           <div class="select-wrap">
             <select id="quality" name="quality"></select>
@@ -46,7 +53,7 @@
           </div>
           <p class="hint" id="quality-hint">Se descarga vídeo y audio y se unen sin recodificar.</p>
         </div>
-        <div class="field field--inline">
+        <div class="field field--inline" id="container-field">
           <label for="container">Contenedor</label>
           <select id="container" name="container">
             <option value="auto">Automático</option>

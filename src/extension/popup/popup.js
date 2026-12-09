@@ -16,8 +16,11 @@ const ui = {
   sub: $('video-sub'),
   link: $('video-link'),
   quality: $('quality'),
+  qualityField: $('quality-field'),
   hint: $('quality-hint'),
   container: $('container'),
+  containerField: $('container-field'),
+  outputMode: $('output-mode'),
   download: $('download'),
   downloadLabel: $('download-label'),
   jobs: $('jobs'),
@@ -65,9 +68,25 @@ async function loadState() {
   renderJobs(jobs || []);
   populateQualities(preview, settings);
   ui.container.value = settings.container || 'auto';
+  ui.outputMode.value = settings.audioOnly ? 'audio' : 'video';
+  updateOutputMode(false);
   if (previewError) setStatus(`no se pudieron leer las calidades: ${previewError}`, 'danger');
   else if (previewPending) setStatus('leyendo calidades…');
   else if (preview) setStatus(`${preview.formats.length} calidades disponibles`, 'ok');
+}
+
+function updateOutputMode(save = true) {
+  const audioOnly = ui.outputMode.value === 'audio';
+  ui.qualityField.hidden = audioOnly;
+  ui.containerField.hidden = audioOnly;
+  ui.downloadLabel.textContent = audioOnly ? 'Descargar MP3' : 'Descargar vídeo';
+  ui.hint.textContent = audioOnly
+    ? 'La pista se convierte a MP3 a 192 kbps. El tamaño de la pista se procesa en memoria.'
+    : 'Vídeo y audio se descargan y se unen cuando hace falta.';
+  if (currentSettings) {
+    currentSettings = { ...currentSettings, audioOnly };
+    if (save) chrome.runtime.sendMessage({ [MSG.SAVE_SETTINGS]: currentSettings }).catch(() => {});
+  }
 }
 
 function renderVideo(video, metadata) {
@@ -184,6 +203,8 @@ function populateQualities(preview, settings) {
 /* Acciones                                                           */
 /* ------------------------------------------------------------------ */
 
+ui.outputMode.addEventListener('change', updateOutputMode);
+
 ui.download.addEventListener('click', async () => {
   if (!currentVideo?.videoId) return;
   const settings = { ...(currentSettings || {}), format: ui.quality.value, container: ui.container.value };
@@ -193,7 +214,7 @@ ui.download.addEventListener('click', async () => {
     .sendMessage({ [MSG.START_DOWNLOAD]: { videoId: currentVideo.videoId, settings } })
     .catch(() => null);
   ui.download.disabled = false;
-  ui.downloadLabel.textContent = 'Descargar vídeo';
+  ui.downloadLabel.textContent = currentSettings?.audioOnly ? 'Descargar MP3' : 'Descargar vídeo';
   if (response?.ok) {
     setStatus('descarga en marcha', 'ok');
     await loadState();

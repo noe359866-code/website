@@ -23,6 +23,7 @@ import {
   probeSize,
   muxTracks,
 } from '../shared/innertube.js';
+import { encodeMp3 } from './mp3.js';
 import { MSG, buildFileName, sanitizeFileName, formatBytes } from '../shared/protocol.js';
 import { loadPlayer } from '../shared/player.js';
 import { chalkboard } from '../shared/chalkboard.js';
@@ -243,32 +244,35 @@ async function runJob(job) {
     const formats = extractFormats(player.data, player.client);
     if (!formats.length) throw new Error('El vídeo no tiene formatos descargables');
 
+    const audioOnly = Boolean(job.settings?.audioOnly);
     const grouped = groupFormats(formats);
-    const chosen = selectFormat(grouped, job.settings || {});
-    if (!chosen) throw new Error('No hay calidades disponibles');
-    emit('metadata', { jobId: job.id, metadata, quality: chosen.label, total: chosen.size });
+    const chosen = audioOnly ? null : selectFormat(grouped, job.settings || {});
+    const audioChoice = audioOnly
+      ? formats.filter((format) => format.kind === 'audio').sort((a, b) => (a.container === b.container ? (b.bitrateKbps || 0) - (a.bitrateKbps || 0) : a.container === 'mp4' ? -1 : 1))[0]
+      : null;
+    if (audioOnly ? !audioChoice : !chosen) throw new Error(audioOnly ? 'YouTube no ofreció una pista de audio compatible' : 'No hay calidades disponibles');
+    emit('metadata', { jobId: job.id, metadata, quality: audioOnly ? 'MP3 · 192 kbps' : chosen.label, total: audioOnly ? audioChoice.size : chosen.size });
 
     const playerUrl = player.data.assets?.js;
     if (!playerUrl) throw new Error('El reproductor no está disponible');
     const solve = makeSolver(playerUrl);
 
     const byItag = (itag) => formats.find((f) => f.itag === itag) || null;
-    const videoFormat = byItag(chosen.videoItag);
-    const muxedFormat = byItag(chosen.muxedItag);
-    const audioFormat = byItag(chosen.audioItag);
-    const primary = videoFormat || muxedFormat;
+    const videoFormat = audioOnly ? null : byItag(chosen.videoItag);
+    const muxedFormat = audioOnly ? null : byItag(chosen.muxedItag);
+    const audioFormat = audioOnly ? audioChoice : byItag(chosen.audioItag);
+    const primary = audioOnly ? audioFormat : videoFormat || muxedFormat;
     if (!primary) throw new Error('El formato elegido no está en la respuesta');
 
-    // Contenedor: MP4 cuando hay que unir pistas (la salida de mediabunny es
-    // MP4); si no, el del propio formato.
-    const container = job.settings?.container === 'webm' && primary.container === 'webm' ? 'webm' : 'mp4';
+    // Las pistas separadas se unen en MP4; el modo audio-only se transcodifica a MP3.
+    const container = audioOnly ? 'mp3' : job.settings?.container === 'webm' && primary.container === 'webm' ? 'webm' : 'mp4';
     const fileName = buildFileName(
       job.settings?.template,
       {
         title: metadata.title,
         id: metadata.id,
         author: metadata.author,
-        height: chosen.height,
+        height: chosen?.height || 'audio',
         date: new Date().toISOString().slice(0, 10),
       },
       container,
@@ -286,7 +290,7 @@ async function runJob(job) {
 
     let resultBlob;
     if (!needsMux) {
-      emit('phase', { jobId: job.id, phase: 'download', label: 'Descargando vídeo' });
+      emit('phase', { jobId: job.id, phase: 'download', label: audioOnly ? `Descargando audio (${formatBytes(state.active.total)})` : 'Descargando vídeo' });
       const sink = await opfsSink(`${job.id}-media.part`);
       keepFiles.push(`${job.id}-media.part`);
       await downloadInChunks(primaryUrl, {
@@ -296,6 +300,19 @@ async function runJob(job) {
         open: async () => ({ write: sink.write, close: sink.close }),
       });
       resultBlob = await sink.handle.getFile();
+      if (audioOnly) {
+        emit('phase', { jobId: job.id, phase: 'encode', label: 'Convirtiendo a MP3' });
+        resultBlob = await encodeMp3(resultBlob, {
+          signal: controller.signal,
+          onProgress: (percent) => emit('progress', {
+            jobId: job.id,
+            percent: Math.min(0.99, 0.85 + percent * 0.14),
+            received: state.active.total,
+            total: state.active.total,
+            speedLabel: `Codificando MP3 · ${Math.round(percent * 100)}%`,
+          }),
+        });
+      }
     } else {
       emit('phase', { jobId: job.id, phase: 'download', label: `Descargando vídeo + audio (${formatBytes(state.active.total)})` });
       const videoSink = await opfsSink(`${job.id}-video.part`);
