@@ -43,6 +43,8 @@ export const DEFAULT_SETTINGS = {
   mode: 'ask',
   /** Itag preferido para vídeo con audio. */
   format: '360',
+  /** Guardar solo audio, convertido a MP3. */
+  audioOnly: false,
   /** 'mp4' | 'webm' | 'auto' */
   container: 'auto',
   /** 'cookie' | 'auto' | 'visionos' */

@@ -12,6 +12,7 @@ const fields = {
   mode: $('mode'),
   format: $('format'),
   container: $('container'),
+  audioOnly: $('audio-only'),
   template: $('template'),
   folder: $('folder'),
   best: $('best'),
@@ -24,6 +25,7 @@ function render() {
   fields.mode.value = settings.mode;
   fields.format.value = String(settings.format);
   fields.container.value = settings.container;
+  fields.audioOnly.value = String(Boolean(settings.audioOnly));
   fields.template.value = settings.template || '%(title)s [%(id)s]';
   fields.folder.value = settings.folder || 'YouTube';
   fields.best.checked = Boolean(settings.best);
@@ -46,6 +48,7 @@ async function save(patch = {}) {
 for (const [key, element] of Object.entries(fields)) {
   element.addEventListener('change', () => {
     if (element.type === 'checkbox') save({ [key]: element.checked });
+    else if (key === 'audioOnly') save({ audioOnly: element.value === 'true' });
     else if (key === 'format') save({ format: element.value });
     else save({ [key]: element.value });
   });

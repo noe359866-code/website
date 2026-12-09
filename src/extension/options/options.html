@@ -59,6 +59,16 @@
               </div>
             </div>
             <div class="row">
+              <label for="audio-only">Formato de audio</label>
+              <div class="control">
+                <select id="audio-only">
+                  <option value="false">Vídeo</option>
+                  <option value="true">MP3 (solo audio)</option>
+                </select>
+              </div>
+              <p class="row__hint">El audio se convierte localmente a MP3; puede requerir memoria adicional en vídeos largos.</p>
+            </div>
+            <div class="row">
               <label for="template">Nombre del archivo</label>
               <div class="control">
                 <input id="template" type="text" spellcheck="false" placeholder="%(title)s [%(id)s]" />

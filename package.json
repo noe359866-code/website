@@ -9,7 +9,7 @@
     "check": "node src/extension/build.mjs --check",
     "dev": "node src/extension/build.mjs --watch",
     "preview": "node tools/preview.mjs",
-    "test": "node tools/test-solver.mjs && node tools/test-ui.mjs",
+    "test": "node tools/test-solver.mjs && node tools/test-download.mjs && node tools/test-ui.mjs",
     "zip": "cd dist && zip -r -q -9 ../yt-saver-extension.zip ."
   },
   "devDependencies": {
@@ -18,5 +18,8 @@
     "mediabunny": "^1.66.5",
     "sass": "^1.69.5"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "lamejs": "^1.2.1"
+  }
 }

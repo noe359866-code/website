@@ -132,6 +132,22 @@ async function writeManifest(version) {
 /* Sandbox                                                            */
 /* ------------------------------------------------------------------ */
 
+async function buildAudioEncoder() {
+  await ensureDir(path.join(distDir, 'offscreen'));
+  const result = await esbuild({
+    entryPoints: [path.join(srcDir, 'offscreen/mp3.js')],
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    target: 'chrome116',
+    outfile: path.join(distDir, 'offscreen/mp3.js'),
+    minify: true,
+    legalComments: 'inline',
+    logLevel: 'silent',
+  });
+  return result;
+}
+
 async function buildSolver() {
   const result = await esbuild({
     entryPoints: [path.join(srcDir, 'sandbox/solver.js')],
@@ -175,6 +191,7 @@ async function copyAssets() {
     ['shared/chalkboard.js', 'shared/chalkboard.js'],
     ['shared/player.js', 'shared/player.js'],
     ['vendor/mediabunny.js', 'vendor/mediabunny.js'],
+    ['../../node_modules/lamejs/LICENSE', 'licenses/lamejs-LICENSE.txt'],
     ['../../src/lib/assets/sample-video.mp4', 'sample/sample-video.mp4'],
   ];
   for (const [from, to] of jobs) {
@@ -223,6 +240,7 @@ async function buildAll() {
   await compileScss(path.join(srcDir, 'styles/offscreen.scss'), path.join(distDir, 'styles/offscreen.css'));
 
   const solver = await buildSolver();
+  await buildAudioEncoder();
   await copyAssets();
   const manifest = await writeManifest(await readVersion());
 

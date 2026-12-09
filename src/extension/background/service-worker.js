@@ -147,30 +147,40 @@ async function saveBlob(details) {
   await updateJob(jobId, { status: 'saving', phase: 'save', phaseLabel: 'Guardando archivo', downloadId });
   broadcastState();
 
-  const onChange = (delta) => {
-    if (delta.id !== downloadId) return;
-    if (delta.state?.current === 'complete') {
-      chrome.downloads.onChanged.removeListener(onChange);
-      chrome.downloads.search({ id: downloadId }, async (items) => {
-        const item = items?.[0];
-        await updateJob(jobId, {
-          status: 'done',
-          phase: 'complete',
-          phaseLabel: 'Completado',
-          percent: 1,
-          fileName: item?.filename || fileName,
-          size: item?.fileSize || size,
-        });
-        broadcastState();
-        chrome.runtime.sendMessage({ [MSG.REVOKE_BLOB]: true, jobId }).catch(() => {});
+  let finalized = false;
+  const finish = async (state, item) => {
+    if (finalized) return;
+    finalized = true;
+    chrome.downloads.onChanged.removeListener(onChange);
+    if (state === 'complete') {
+      await updateJob(jobId, {
+        status: 'done',
+        phase: 'complete',
+        phaseLabel: 'Completado',
+        percent: 1,
+        fileName: item?.filename || fileName,
+        size: item?.fileSize || size,
       });
-    } else if (delta.state?.current === 'interrupted') {
-      chrome.downloads.onChanged.removeListener(onChange);
-      updateJob(jobId, { status: 'error', phase: 'error', error: 'La descarga se interrumpió' }).then(broadcastState);
-      chrome.runtime.sendMessage({ [MSG.REVOKE_BLOB]: true, jobId }).catch(() => {});
+    } else {
+      await updateJob(jobId, { status: 'error', phase: 'error', error: 'La descarga se interrumpió' });
+    }
+    broadcastState();
+    chrome.runtime.sendMessage({ [MSG.REVOKE_BLOB]: true, jobId }).catch(() => {});
+  };
+  const onChange = (delta) => {
+    if (delta.id === downloadId && (delta.state?.current === 'complete' || delta.state?.current === 'interrupted')) {
+      chrome.downloads.search({ id: downloadId }, (items) => {
+        void finish(delta.state.current, items?.[0]);
+      });
     }
   };
   chrome.downloads.onChanged.addListener(onChange);
+  // A tiny blob can finish before the onChanged listener is installed. Read
+  // the current state after subscribing so that completion cannot be missed.
+  chrome.downloads.search({ id: downloadId }, (items) => {
+    const item = items?.[0];
+    if (item?.state === 'complete' || item?.state === 'interrupted') void finish(item.state, item);
+  });
 
   return { downloadId, fileName };
 }

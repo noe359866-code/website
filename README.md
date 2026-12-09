@@ -115,6 +115,30 @@ El *fixture* es el reproductor de 2022 (1,9 MB). Con él la prueba espera
 `n=ye` y `sig=654warGS`, y confirma que se resuelve por la función candidata,
 no por la tabla clásica de operaciones.
 
+## Audio MP3
+
+En el popup puedes cambiar **Descargar como** a **Solo audio (MP3)**. La extensión
+elige una pista de audio (prioriza AAC/MP4 cuando YouTube la ofrece), la descarga
+al OPFS y la decodifica localmente con Web Audio antes de codificarla a MP3 a
+192 kbps con `lamejs`. No se envía audio a un servicio externo. La conversión
+requiere memoria proporcional a la duración; para archivos largos conviene
+preferir MP4, que conserva el audio original sin recodificar.
+
+El codificador `lamejs` es LGPL-3.0; su licencia se incluye en
+`dist/licenses/lamejs-LICENSE.txt` al compilar.
+
+## Referencias de diseño
+
+Se contrastaron enfoques de seis proyectos públicos, sin copiar su código:
+
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) y [youtube-dl](https://github.com/ytdl-org/youtube-dl): robustez ante fallos y separación entre extracción, formatos y descarga. En yt-saver esto se refleja en la validación estricta de rangos y reintentos acotados, y en mantener el extractor en `shared/`.
+- [NewPipe](https://github.com/TeamNewPipe/NewPipe) y [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor): extracción local y responsabilidades separadas. La implementación continúa aislando el análisis de YouTube del trabajo de archivo.
+- [Seal](https://github.com/JunkFood02/Seal): una interfaz sencilla sobre un motor de descarga, con opciones explícitas. Aquí se refleja en la selección directa entre vídeo y audio, manteniendo el trabajo pesado fuera del popup.
+- [Cobalt](https://github.com/imputnet/cobalt): énfasis en privacidad y procesamiento sin retener contenido en un servidor propio. yt-saver mantiene descarga y conversión locales, sin backend.
+
+Estos proyectos tienen alcances y arquitecturas distintos; la comparación es una
+referencia de diseño, no una afirmación de paridad funcional.
+
 ## Privacidad
 
 Sin servidores intermedios y sin analíticas. Detalle en [PRIVACY.md](PRIVACY.md).
