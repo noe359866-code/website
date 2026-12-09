@@ -84,10 +84,13 @@ src/
       chalkboard.js      registro de diagnóstico
     sandbox/
       solver.html/js     ejecución del player e inyección del hook
-    offscreen/           orquestación de la descarga
-    background/          estado de trabajos + chrome.downloads + menús
-    popup/               interfaz (lanzar descarga, progreso)
-    options/             ajustes, historial, registro
+    offscreen/
+      offscreen.html     documento invisible con DOM para el sandbox
+      jobs.js            orquestación: formatos → descarga → mux → guardar
+    background/
+      service-worker.js  estado de trabajos, chrome.downloads, menús y modo auto
+    popup/               interfaz: vídeo detectado, calidades y progreso
+    options/             ajustes, historial y registro de diagnóstico
     vendor/mediabunny.js  bundle ESM (MPL-2.0)
   lib/                   tokens de diseño, fuentes e iconos
 tools/
