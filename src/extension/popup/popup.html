@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>yt-saver</title>
+    <link rel="stylesheet" href="../styles/app.css" />
+    <link rel="stylesheet" href="../styles/popup.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <img class="brand__logo" src="../images/icons/icon-32.png" alt="" width="32" height="32" />
+          <div class="brand__text">
+            <span class="brand__name">yt-saver</span>
+            <span class="brand__tag">descargador de vídeo</span>
+          </div>
+        </div>
+        <button class="icon-button" id="open-options" title="Opciones" aria-label="Opciones">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="12" r="3.2" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.36a1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.88.35l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.64 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.35-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.64a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.88-.35l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.36 9v.09a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1z" />
+          </svg>
+        </button>
+      </header>
+
+      <section class="video" id="video-card" aria-live="polite">
+        <div class="video__thumb" id="thumb">
+          <img id="thumb-img" alt="" />
+          <span class="video__badge" id="badge">—</span>
+        </div>
+        <div class="video__meta">
+          <h1 class="video__title" id="video-title">Abre un vídeo de YouTube</h1>
+          <p class="video__sub" id="video-sub">La extensión detecta el vídeo de la pestaña activa.</p>
+          <a class="video__link" id="video-link" href="https://www.youtube.com" target="_blank" rel="noreferrer">youtube.com</a>
+        </div>
+      </section>
+
+      <form class="controls" id="controls">
+        <div class="field">
+          <label for="quality">Calidad</label>
+          <div class="select-wrap">
+            <select id="quality" name="quality"></select>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6" /></svg>
+          </div>
+          <p class="hint" id="quality-hint">Se descarga vídeo y audio y se unen sin recodificar.</p>
+        </div>
+        <div class="field field--inline">
+          <label for="container">Contenedor</label>
+          <select id="container" name="container">
+            <option value="auto">Automático</option>
+            <option value="mp4">MP4</option>
+            <option value="webm">WEBM</option>
+          </select>
+        </div>
+      </form>
+
+      <button class="primary" id="download" type="button">
+        <span class="primary__icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M5 21h14" />
+          </svg>
+        </span>
+        <span id="download-label">Descargar vídeo</span>
+      </button>
+
+      <ul class="jobs" id="jobs"></ul>
+
+      <footer class="footer">
+        <span class="footer__status">
+          <span class="dot" id="status-dot"></span>
+          <span class="mono" id="status-line">listo</span>
+        </span>
+        <span class="footer__links">
+          <a href="#" id="log-link">registro</a>
+          <a href="#" id="options-link">opciones</a>
+        </span>
+      </footer>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

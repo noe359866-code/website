@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>yt-saver · trabajos</title>
+    <link rel="stylesheet" href="../styles/offscreen.css" />
+  </head>
+  <body>
+    <!--
+      Documento offscreen: aloja la descarga y la unión de pistas (OPFS +
+      mediabunny + chrome.downloads). No se muestra nunca; el iframe del
+      sandbox se inserta aquí porque necesita un documento real con DOM.
+    -->
+    <div id="jobs-root" data-state="idle"></div>
+    <script type="module" src="jobs.js"></script>
+  </body>
+</html>
