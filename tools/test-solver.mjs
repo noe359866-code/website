@@ -109,15 +109,20 @@ const request = {
   requestId: 'test-1',
   playerCode: player,
   tasks: [
+    // Camino principal: candidato con `alr` (firma + n).
     { id: 1, n: 'Nraw123', sp: 'sig', s: 'SIGraw456' },
+    // Solo `n` (como el que lleva cualquier URL de googlevideo).
     { id: 2, n: 'abc123' },
+    // Descubrimiento dinámico: sin nombres de candidatos, el constructor URL
+    // del namespace resuelve `n` por sí solo.
+    { id: 3, n: 'Nraw123', sp: null, s: null, candidates: [] },
   ],
 };
 vm.runInContext(`__listener(${JSON.stringify({ data: request })})`, context);
 const ms = Date.now() - started;
 
 const result = JSON.parse(vm.runInContext('JSON.stringify(__messages[__messages.length - 1])', context));
-const [signed, throttled] = result.results || [];
+const [signed, throttled, dynamic] = result.results || [];
 const checks = [
   ['ready', true],
   ['resultado ok', result.ok === true],
@@ -125,6 +130,7 @@ const checks = [
   ['firma descifrada', signed?.sig === '654warGS'],
   ['vía candidato (no tabla)', typeof signed?.via === 'string' && signed.via !== 'table'],
   ['segundo n descifrado', throttled?.ok === true && typeof throttled.n === 'string'],
+  ['descubrimiento dinámico (n sin candidatos)', dynamic?.ok === true && dynamic.n === 'ye' && String(dynamic.via).startsWith('url:')],
 ];
 
 let failed = 0;

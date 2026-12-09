@@ -199,6 +199,78 @@ function invokeCandidate(fn, { n, sp, s, guid = '' }) {
   return { n: readResolved(obj, 'n'), sig: s ? readResolved(obj, sigParam) : null };
 }
 
+/** Constructores del namespace que imitan a URL (`get`/`set` en el prototipo). */
+function urlConstructors(ns) {
+  const found = [];
+  for (const name of Object.keys(ns)) {
+    const value = ns[name];
+    if (typeof value !== 'function') continue;
+    const proto = value.prototype;
+    if (!proto || typeof proto.get !== 'function' || typeof proto.set !== 'function') continue;
+    if (typeof proto.get !== 'function' || proto.get.length < 1) continue;
+    found.push({ name, ctor: value });
+    if (found.length >= 12) break;
+  }
+  return found;
+}
+
+/** Funciones del namespace que descifran cadenas (llevan decodeURIComponent). */
+function decodeFunctions(ns) {
+  const found = [];
+  for (const name of Object.keys(ns)) {
+    const value = ns[name];
+    if (typeof value !== 'function') continue;
+    let source = '';
+    try {
+      source = Function.prototype.toString.call(value);
+    } catch {
+      continue;
+    }
+    if (!source.includes('decodeURIComponent') || source.length > 4000) continue;
+    found.push({ name, fn: value });
+    if (found.length >= 12) break;
+  }
+  return found;
+}
+
+/**
+ * Crea el objeto URL con un constructor del player, invoca sus métodos
+ * internos y lee los valores descifrados.
+ */
+function tryUrlConstructor(ctor, { n, sp, s }) {
+  const sigParam = sp || 'sig';
+  const url = `${EMPTY_GUID}?expire=1&n=${encodeURIComponent(n || '')}${s ? `&${sigParam}=${encodeURIComponent(s)}` : ''}`;
+  let obj;
+  try {
+    obj = new ctor(url, true);
+  } catch {
+    try {
+      obj = new ctor(url);
+    } catch {
+      return null;
+    }
+  }
+  if (!obj || typeof obj.get !== 'function') return null;
+  // La página de YouTube invoca estos métodos al cargar el vídeo; son los que
+  // disparan el descifrado.
+  for (const method of Object.getOwnPropertyNames(Object.getPrototypeOf(obj) || {})) {
+    if (['constructor', 'get', 'set', 'clone', 'toString', 'toJSON'].includes(method)) continue;
+    const descriptor = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(obj), method);
+    if (!descriptor || typeof descriptor.value !== 'function') continue;
+    try {
+      descriptor.value.call(obj);
+    } catch {
+      /* auxiliares que esperan argumentos */
+    }
+  }
+  const outN = readResolved(obj, 'n');
+  const outS = s ? readResolved(obj, sigParam) : null;
+  const values = { n: outN, sig: outS };
+  if (!outN || !isValidDeciphered(n, outN)) return { ok: false, values };
+  if (s && (!outS || !isValidDeciphered(s, outS))) return { ok: false, values };
+  return { ok: true, values };
+}
+
 function solveWithHook(hook, tasks) {
   const results = [];
   for (const task of tasks) {
@@ -222,51 +294,43 @@ function solveTask(hook, task) {
     if (nOk && sigOk) return { id, ok: true, n: out.n, sig: out.sig || null, via: name };
   }
 
-  // 2) el namespace del player: crea el objeto URL y lee `n`/firma
+  // 2) El namespace del player: los constructores que copian el aspecto de
+  //    URL (con get/set) resuelven `n` y la firma de forma perezosa. No se
+  //    fijan nombres: se eligen en ejecución por la forma de su prototipo, que
+  //    es lo que sobrevive a los cambios de YouTube.
   const ns = hook.__namespace;
   if (ns && typeof ns === 'object') {
-    const ctor = ns[task.urlCtor || 'Zx'];
-    if (typeof ctor === 'function') {
-      try {
-        const obj = new ctor(`${EMPTY_GUID}?expire=1&n=${encodeURIComponent(n || '')}${s ? `&${sp || 'sig'}=${encodeURIComponent(s)}` : ''}`, true);
-        // El player descifra de forma perezosa cuando sus métodos internos se
-        // invocan (la página de YouTube lo hace al cargar el vídeo): se llaman
-        // todos los métodos del prototipo salvo los de acceso básico.
-        const skip = new Set(['constructor', 'set', 'get', 'clone', 'toString', 'toJSON']);
-        let proto = Object.getPrototypeOf(obj);
-        while (proto && proto !== Object.prototype) {
-          for (const key of Object.getOwnPropertyNames(proto)) {
-            if (skip.has(key)) continue;
-            const descriptor = Object.getOwnPropertyDescriptor(proto, key);
-            if (!descriptor || typeof descriptor.value !== 'function') continue;
-            try {
-              descriptor.value.call(obj);
-            } catch {
-              /* métodos auxiliares que esperan argumentos */
-            }
-          }
-          proto = Object.getPrototypeOf(proto);
+    for (const { name, ctor } of urlConstructors(ns)) {
+      const result = tryUrlConstructor(ctor, { n, sp, s });
+      if (!result) continue;
+      attempts.push({ name, ...result.values });
+      if (result.ok) return { id, ok: true, ...result.values, via: `url:${name}` };
+    }
+    // Funciones sueltas con `decodeURIComponent`: transforman una cadena y
+    // devuelven otra (el `n`). Una función de un solo argumento no puede
+    // transformar la firma sin saber cuál es, así que solo se usan para `n`.
+    if (!s) {
+      for (const { name, fn } of decodeFunctions(ns)) {
+        if (fn.length !== 1) continue;
+        try {
+          const out = fn(String(n || ''));
+          if (isValidDeciphered(n, out)) return { id, ok: true, n: out, sig: null, via: `fn:${name}` };
+          attempts.push({ name, ok: false, n: out });
+        } catch {
+          /* otra firma */
         }
-        const outN = readResolved(obj, 'n');
-        const outS = s ? readResolved(obj, sp || 'sig') : null;
-        attempts.push({ name: 'namespace', n: outN, sig: outS });
-        const nsSigOk = !s || (outS && isValidDeciphered(s, outS));
-        if (outN && isValidDeciphered(n, outN) && nsSigOk) {
-          return { id, ok: true, n: outN, sig: outS, via: 'namespace' };
-        }
-      } catch (error) {
-        attempts.push({ name: 'namespace', error: error && error.message });
       }
     }
   }
 
-  // 3) función n directa (mode clásico)
+  // 3) función `n` directa (reproductores que la exponen). No toca la firma:
+  //    solo se acepta cuando no se pidió firma.
   const directFn = hook[task.directN];
   if (typeof directFn === 'function') {
     try {
       const out = directFn(n);
       attempts.push({ name: task.directN, n: out });
-      if (isValidDeciphered(n, out)) return { id, ok: true, n: out, via: task.directN };
+      if (!s && isValidDeciphered(n, out)) return { id, ok: true, n: out, sig: null, via: task.directN };
     } catch (error) {
       attempts.push({ name: task.directN, error: error && error.message });
     }
